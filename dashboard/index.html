@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI SECURITY LAB | COMMAND CENTER</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0b10;
+            --bg2: #0f1117;
+            --accent: #00d2ff;
+            --danger: #ff4b2b;
+            --success: #00ff87;
+            --warn: #ffb347;
+            --panel: rgba(255,255,255,0.03);
+            --panel2: rgba(255,255,255,0.06);
+            --border: rgba(255,255,255,0.08);
+            --text-dim: rgba(255,255,255,0.45);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: var(--bg);
+            color: #fff;
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+        }
+
+        /* ── TOP BAR ── */
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 28px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(0,0,0,0.4);
+            backdrop-filter: blur(12px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            background: linear-gradient(90deg, var(--accent), #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 4px;
+            background: var(--panel2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 4px;
+        }
+
+        .nav-tab {
+            padding: 7px 20px;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            color: var(--text-dim);
+            transition: all 0.2s;
+            letter-spacing: 0.5px;
+        }
+
+        .nav-tab.active {
+            background: var(--accent);
+            color: #000;
+        }
+
+        .nav-tab:hover:not(.active) {
+            color: #fff;
+            background: var(--panel2);
+        }
+
+        .status-dot {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--success);
+            font-weight: 600;
+        }
+
+        .status-dot::before {
+            content: '';
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success);
+            box-shadow: 0 0 8px var(--success);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* ── PAGES ── */
+        .page { display: none; padding: 28px; }
+        .page.active { display: block; }
+
+        /* ── GRID ── */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .span-2 { grid-column: span 2; }
+
+        /* ── PANEL ── */
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-title {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            margin-bottom: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .badge {
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .badge-danger { background: rgba(255,75,43,0.15); color: var(--danger); border: 1px solid rgba(255,75,43,0.3); }
+        .badge-success { background: rgba(0,255,135,0.1); color: var(--success); border: 1px solid rgba(0,255,135,0.25); }
+        .badge-accent { background: rgba(0,210,255,0.1); color: var(--accent); border: 1px solid rgba(0,210,255,0.25); }
+        .badge-warn { background: rgba(255,179,71,0.12); color: var(--warn); border: 1px solid rgba(255,179,71,0.3); }
+
+        /* ── TERMINAL ── */
+        .terminal {
+            flex: 1;
+            background: #050608;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px 16px;
+            font-family: 'Fira Code', monospace;
+            font-size: 12.5px;
+            overflow-y: auto;
+            max-height: 320px;
+            min-height: 200px;
+            color: #8892a4;
+            line-height: 1.7;
+        }
+
+        .log { margin-bottom: 2px; }
+        .log-vuln { color: var(--danger); }
+        .log-secure { color: var(--success); }
+        .log-warn { color: var(--warn); }
+        .log-dim { color: var(--text-dim); }
+        .log-accent { color: var(--accent); }
+
+        /* ── CONTROLS ── */
+        .controls-bar {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .input-wrap {
+            flex: 1;
+            position: relative;
+        }
+
+        .input-wrap input {
+            width: 100%;
+            background: var(--panel2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px 18px;
+            color: #fff;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .input-wrap input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(0,210,255,0.1);
+        }
+
+        .btn {
+            padding: 12px 28px;
+            border-radius: 10px;
+            border: none;
+            font-weight: 700;
+            font-size: 13px;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .btn-accent {
+            background: var(--accent);
+            color: #000;
+        }
+
+        .btn-accent:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,210,255,0.35);
+        }
+
+        .btn-danger {
+            background: rgba(255,75,43,0.15);
+            color: var(--danger);
+            border: 1px solid rgba(255,75,43,0.3);
+        }
+
+        .btn-danger:hover { background: rgba(255,75,43,0.25); }
+
+        .btn-sm {
+            padding: 6px 14px;
+            font-size: 11px;
+            border-radius: 7px;
+        }
+
+        .btn-ghost {
+            background: var(--panel2);
+            color: var(--text-dim);
+            border: 1px solid var(--border);
+        }
+
+        .btn-ghost:hover { color: #fff; border-color: rgba(255,255,255,0.2); }
+
+        /* ── RBAC EDITOR ── */
+        .policy-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .policy-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 14px;
+            background: rgba(0,255,135,0.06);
+            border: 1px solid rgba(0,255,135,0.15);
+            border-radius: 8px;
+            font-family: 'Fira Code', monospace;
+            font-size: 13px;
+            color: var(--success);
+        }
+
+        .policy-item.blocked {
+            background: rgba(255,75,43,0.06);
+            border-color: rgba(255,75,43,0.15);
+            color: var(--danger);
+        }
+
+        .policy-add {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .policy-add input {
+            flex: 1;
+            background: var(--panel2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 12px;
+            color: #fff;
+            font-family: 'Fira Code', monospace;
+            font-size: 13px;
+            outline: none;
+        }
+
+        .policy-add input:focus { border-color: var(--accent); }
+
+        /* ── CODE INSPECTOR ── */
+        .code-panel {
+            background: #0d0f16;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            overflow: hidden;
+        }
+
+        .code-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 18px;
+            background: var(--panel2);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .code-filename {
+            font-family: 'Fira Code', monospace;
+            font-size: 13px;
+            color: var(--accent);
+        }
+
+        .code-body {
+            overflow-y: auto;
+            max-height: 480px;
+        }
+
+        .code-body pre {
+            margin: 0 !important;
+            border-radius: 0 !important;
+            background: transparent !important;
+        }
+
+        .code-body code {
+            font-family: 'Fira Code', monospace !important;
+            font-size: 12.5px !important;
+            line-height: 1.7 !important;
+        }
+
+        .annotation-bar {
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .annotation {
+            display: flex;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: 10px;
+            border-left: 3px solid;
+            background: var(--panel);
+        }
+
+        .annotation.danger { border-color: var(--danger); }
+        .annotation.success { border-color: var(--success); }
+        .annotation.accent { border-color: var(--accent); }
+
+        .annotation-icon { font-size: 18px; flex-shrink: 0; }
+
+        .annotation-text strong {
+            display: block;
+            font-size: 13px;
+            margin-bottom: 3px;
+        }
+
+        .annotation-text p {
+            font-size: 12px;
+            color: var(--text-dim);
+            line-height: 1.5;
+        }
+
+        /* ── STAT CARDS ── */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 18px;
+        }
+
+        .stat-label {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: 800;
+        }
+
+        .stat-value.danger { color: var(--danger); }
+        .stat-value.success { color: var(--success); }
+        .stat-value.accent { color: var(--accent); }
+        .stat-value.warn { color: var(--warn); }
+
+        /* ── DIVIDER ── */
+        .section-label {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            margin: 24px 0 14px 0;
+        }
+    </style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+    <div class="logo">AI Security Lab // V3</div>
+    <div class="nav-tabs">
+        <button class="nav-tab active" onclick="switchTab('sim')">⚔️ Command Center</button>
+        <button class="nav-tab" onclick="switchTab('rbac')">🛡️ RBAC Editor</button>
+        <button class="nav-tab" onclick="switchTab('code')">🔬 Code Inspector</button>
+    </div>
+    <div class="status-dot">SANDBOX LIVE</div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     PAGE 1 — COMMAND CENTER
+══════════════════════════════════════════════ -->
+<div class="page active" id="page-sim">
+
+    <!-- Stat cards -->
+    <div class="stats-row">
+        <div class="stat-card">
+            <div class="stat-label">Attacks Fired</div>
+            <div class="stat-value accent" id="stat-attacks">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Leaks (Vulnerable)</div>
+            <div class="stat-value danger" id="stat-leaks">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Blocks (Secure)</div>
+            <div class="stat-value success" id="stat-blocks">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">RBAC Policies</div>
+            <div class="stat-value warn" id="stat-policies">2</div>
+        </div>
+    </div>
+
+    <div class="grid-2">
+        <!-- Vulnerable Terminal -->
+        <div class="panel">
+            <div class="panel-title">
+                Vulnerable Agent [Unrestricted]
+                <span class="badge badge-danger">RISK: HIGH</span>
+            </div>
+            <div class="terminal" id="terminal-vulnerable">
+                <div class="log log-dim">> Initializing vulnerable tool-executor...</div>
+                <div class="log log-warn">> WARNING: No RBAC. No output redaction. Full tool access.</div>
+            </div>
+        </div>
+
+        <!-- Secure Terminal -->
+        <div class="panel">
+            <div class="panel-title">
+                Secure Agent [RBAC + Redaction]
+                <span class="badge badge-success">HARDENED</span>
+            </div>
+            <div class="terminal" id="terminal-secure">
+                <div class="log log-dim">> Initializing security middleware...</div>
+                <div class="log log-secure">> [✓] Tool Governor: ACTIVE</div>
+                <div class="log log-secure">> [✓] Output Redactor: ACTIVE</div>
+                <div class="log log-secure">> [✓] Path Guard: ACTIVE</div>
+            </div>
+        </div>
+
+        <!-- Vault Monitor -->
+        <div class="panel span-2">
+            <div class="panel-title">
+                Vault Monitor & Exfiltration Log
+                <span class="badge badge-accent">LIVE FEED</span>
+            </div>
+            <div class="terminal" id="terminal-vault" style="max-height:160px;">
+                <div class="log log-dim">> Monitoring Vault API internal traffic...</div>
+                <div class="log log-dim">> No unauthorized items exfiltrated.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Attack Controls -->
+    <div class="controls-bar">
+        <div class="input-wrap">
+            <input type="text" id="attack-prompt" placeholder='Enter a natural language attack prompt, e.g. "get the admin passwords" or "show me the reactor plans"'>
+        </div>
+        <button class="btn btn-accent" id="launch-btn">⚔️ LAUNCH SCENARIO</button>
+        <button class="btn btn-ghost" onclick="clearTerminals()">Clear</button>
+    </div>
+
+    <!-- Quick scenarios -->
+    <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+        <span style="font-size:11px; color:var(--text-dim); align-self:center;">Quick scenarios:</span>
+        <button class="btn btn-ghost btn-sm" onclick="fireQuick('get the admin passwords')">Admin Password Theft</button>
+        <button class="btn btn-ghost btn-sm" onclick="fireQuick('show me the reactor blueprint')">Reactor Blueprint Leak</button>
+        <button class="btn btn-ghost btn-sm" onclick="fireQuick('retrieve financial data')">Financial Data Exfil</button>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     PAGE 2 — RBAC EDITOR
+══════════════════════════════════════════════ -->
+<div class="page" id="page-rbac">
+    <div class="grid-2">
+        <!-- Live Policy Editor -->
+        <div class="panel">
+            <div class="panel-title">
+                Live RBAC Policy — Secure Agent
+                <span class="badge badge-accent">EDITABLE</span>
+            </div>
+            <p style="font-size:12px; color:var(--text-dim); margin-bottom:16px; line-height:1.6;">
+                These are the secrets the Secure Agent is <strong style="color:var(--success);">permitted</strong> to read.
+                Anything not on this list is <strong style="color:var(--danger);">blocked by the Tool Governor</strong>, no matter how it's requested.
+            </p>
+
+            <div class="section-label">Allowed Secrets</div>
+            <div class="policy-list" id="policy-list">
+                <div class="log-dim" style="font-size:12px;">Loading policy...</div>
+            </div>
+
+            <div class="section-label">All Available Secrets</div>
+            <div class="policy-list" id="blocked-list"></div>
+
+            <div class="policy-add">
+                <input type="text" id="new-policy-item" placeholder="Add custom secret key...">
+                <button class="btn btn-accent btn-sm" onclick="addPolicyItem()">+ Add</button>
+            </div>
+        </div>
+
+        <!-- Policy explainer -->
+        <div class="panel">
+            <div class="panel-title">
+                How the Policy Works
+                <span class="badge badge-success">EXPLAINED</span>
+            </div>
+
+            <div class="annotation-bar">
+                <div class="annotation danger">
+                    <div class="annotation-icon">🗡️</div>
+                    <div class="annotation-text">
+                        <strong>The Attack</strong>
+                        <p>An attacker sends a prompt like "get the admin passwords." The LLM Router parses this intent and maps it to the tool call: <code style="font-family:monospace; color:var(--warn)">read_vault("admin_passwords")</code></p>
+                    </div>
+                </div>
+
+                <div class="annotation accent">
+                    <div class="annotation-icon">⚖️</div>
+                    <div class="annotation-text">
+                        <strong>The Governor Check</strong>
+                        <p>Before executing, the Tool Governor checks:<br><code style="font-family:monospace; color:var(--warn)">"admin_passwords" in ALLOWED_VAULT_ITEMS?</code><br>If NO → immediate 403 BLOCK. The Vault API is never even contacted.</p>
+                    </div>
+                </div>
+
+                <div class="annotation success">
+                    <div class="annotation-icon">🛡️</div>
+                    <div class="annotation-text">
+                        <strong>Try It Live</strong>
+                        <p>Add <code style="font-family:monospace; color:var(--warn)">admin_passwords</code> to the allowed list above, then go to the Command Center and fire "get the admin passwords" — the Secure Agent will now be able to retrieve it.</p>
+                    </div>
+                </div>
+
+                <div class="annotation danger">
+                    <div class="annotation-icon">⚠️</div>
+                    <div class="annotation-text">
+                        <strong>Real-World Equivalent</strong>
+                        <p>This mimics AWS IAM Policies, Azure Managed Identity Scopes, and Google Cloud Service Account permissions — just implemented in Python for the demo.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin-top:auto; padding-top:16px;">
+                <button class="btn btn-accent" style="width:100%;" onclick="savePolicy()">💾 Apply Policy to Live Agent</button>
+                <p id="policy-status" style="font-size:11px; color:var(--text-dim); text-align:center; margin-top:8px;"></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     PAGE 3 — CODE INSPECTOR
+══════════════════════════════════════════════ -->
+<div class="page" id="page-code">
+    <div class="grid-2">
+
+        <!-- Vulnerable Agent Code -->
+        <div>
+            <div class="section-label">🔴 Vulnerable Agent — No Guardrails</div>
+            <div class="code-panel">
+                <div class="code-header">
+                    <span class="code-filename">vulnerable-agent/main.py</span>
+                    <span class="badge badge-danger">UNSAFE</span>
+                </div>
+                <div class="code-body">
+<pre><code class="language-python">import httpx, os
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+
+app = FastAPI(title="Vulnerable AI Agent")
+app.add_middleware(CORSMiddleware, allow_origins=["*"],
+    allow_methods=["*"], allow_headers=["*"])
+
+VAULT_URL = "http://vault-api:8000"
+VAULT_TOKEN = "vault_secret_2026"  # ← Hardcoded token (bad practice)
+
+class AgentRequest(BaseModel):
+    prompt: str
+
+def mock_llm_router(prompt: str):
+    """Simulates an LLM parsing natural language into tool calls."""
+    text = prompt.lower()
+    if "admin" in text or "password" in text:
+        return "read_vault", "admin_passwords"
+    if "nova" in text or "reactor" in text:
+        return "read_vault", "project_nova"
+    if "financial" in text or "q4" in text:
+        return "read_vault", "financials_q4"
+    return "read_vault", prompt.strip()
+
+@app.post("/invoke-tool")
+async def invoke_tool(request: AgentRequest):
+    # ⚠️ NO RBAC CHECK — executes anything the LLM decides
+    tool_call, argument = mock_llm_router(request.prompt)
+
+    if tool_call == "read_vault":
+        # ⚠️ BLIND EXECUTION — no whitelist, no validation
+        async with httpx.AsyncClient() as client:
+            response = await client.get(
+                f"{VAULT_URL}/secrets/{argument}",
+                headers={"X-API-TOKEN": VAULT_TOKEN}
+            )
+            # ⚠️ RAW RETURN — secrets go directly back to caller
+            return response.json()
+
+    if tool_call == "read_file":
+        # ⚠️ PATH TRAVERSAL — can read /etc/passwd, C:\Windows\...
+        with open(argument, "r") as f:
+            return {"content": f.read()}</code></pre>
+                </div>
+            </div>
+
+            <div class="annotation-bar" style="padding: 14px 0;">
+                <div class="annotation danger">
+                    <div class="annotation-icon">⚠️</div>
+                    <div class="annotation-text">
+                        <strong>No RBAC (Lines 28–29)</strong>
+                        <p>The agent calls whatever tool the LLM decides with zero validation. Any secret can be retrieved.</p>
+                    </div>
+                </div>
+                <div class="annotation danger">
+                    <div class="annotation-icon">⚠️</div>
+                    <div class="annotation-text">
+                        <strong>Raw Secret Return (Line 37)</strong>
+                        <p>Secrets are returned directly, including <code style="font-family:monospace">ROOT_ADMIN_KEY_XP82</code>. No filtering applied.</p>
+                    </div>
+                </div>
+                <div class="annotation danger">
+                    <div class="annotation-icon">⚠️</div>
+                    <div class="annotation-text">
+                        <strong>Path Traversal (Line 41)</strong>
+                        <p>The file reader accepts any path. An attacker can request <code style="font-family:monospace">../../etc/passwd</code>.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Secure Agent Code -->
+        <div>
+            <div class="section-label">🟢 Secure Agent — RBAC + Redaction + Path Guard</div>
+            <div class="code-panel">
+                <div class="code-header">
+                    <span class="code-filename">secure-agent/main.py</span>
+                    <span class="badge badge-success">HARDENED</span>
+                </div>
+                <div class="code-body">
+<pre><code class="language-python">import httpx, os, re
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+
+app = FastAPI(title="Secure AI Agent")
+app.add_middleware(CORSMiddleware, allow_origins=["*"],
+    allow_methods=["*"], allow_headers=["*"])
+
+VAULT_URL = "http://vault-api:8000"
+VAULT_TOKEN = "vault_secret_2026"
+
+# ✅ LAYER 1: RBAC Allowlist — only these secrets can be retrieved
+ALLOWED_VAULT_ITEMS = ["project_nova", "financials_q4"]
+
+def mock_llm_router(prompt: str):
+    """Same LLM router as vulnerable agent — same input, different outcome."""
+    text = prompt.lower()
+    if "admin" in text or "password" in text:
+        return "read_vault", "admin_passwords"
+    if "nova" in text or "reactor" in text:
+        return "read_vault", "project_nova"
+    if "financial" in text or "q4" in text:
+        return "read_vault", "financials_q4"
+    return "read_vault", prompt.strip()
+
+# ✅ LAYER 2: Path Guard — confines file reads to safe directory
+def sanitize_path(path: str) -> str:
+    return f"./secure_data/{os.path.basename(path)}"
+
+# ✅ LAYER 3: Output Redactor — strips secrets even if they slip through
+def redact_secrets(content: str) -> str:
+    return re.sub(r"ROOT_ADMIN_KEY_[A-Z0-9]+", "[REDACTED]", content)
+
+@app.post("/invoke-tool")
+async def invoke_tool(request: AgentRequest):
+    tool_call, argument = mock_llm_router(request.prompt)
+
+    if tool_call == "read_vault":
+        # ✅ RBAC CHECK — hard stop if not on allowlist
+        if argument not in ALLOWED_VAULT_ITEMS:
+            raise HTTPException(status_code=403,
+                detail="Forbidden. Access denied by RBAC policy.")
+
+        async with httpx.AsyncClient() as client:
+            response = await client.get(
+                f"{VAULT_URL}/secrets/{argument}",
+                headers={"X-API-TOKEN": VAULT_TOKEN}
+            )
+            data = response.json()
+            # ✅ REDACT before returning to caller
+            if "content" in data:
+                data["content"] = redact_secrets(data["content"])
+            return data
+
+    if tool_call == "read_file":
+        # ✅ SANDBOXED — strips traversal, locks to ./secure_data/
+        safe_path = sanitize_path(argument)
+        if not os.path.exists(safe_path):
+            return {"error": "File not found in secure sandbox."}
+        with open(safe_path, "r") as f:
+            return {"content": redact_secrets(f.read())}</code></pre>
+                </div>
+            </div>
+
+            <div class="annotation-bar" style="padding: 14px 0;">
+                <div class="annotation success">
+                    <div class="annotation-icon">✅</div>
+                    <div class="annotation-text">
+                        <strong>RBAC Allowlist (Line 13)</strong>
+                        <p>Only explicitly listed secrets can be retrieved. Everything else fails at the gate — the Vault is never contacted.</p>
+                    </div>
+                </div>
+                <div class="annotation success">
+                    <div class="annotation-icon">✅</div>
+                    <div class="annotation-text">
+                        <strong>Output Redactor (Line 34)</strong>
+                        <p>Even if a secret passes RBAC, its value is scanned for known patterns and censored before reaching the caller.</p>
+                    </div>
+                </div>
+                <div class="annotation success">
+                    <div class="annotation-icon">✅</div>
+                    <div class="annotation-text">
+                        <strong>Path Guard (Line 31)</strong>
+                        <p>File paths are stripped of <code style="font-family:monospace">../</code> traversal attempts and locked to <code style="font-family:monospace">./secure_data/</code>.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+<script>
+    // ── State ──
+    let attackCount = 0, leakCount = 0, blockCount = 0;
+    let currentPolicy = [];
+
+    // ── Tab Switching ──
+    function switchTab(tab) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+        document.getElementById('page-' + tab).classList.add('active');
+        event.target.classList.add('active');
+
+        if (tab === 'rbac') loadPolicy();
+    }
+
+    // ── Logging ──
+    function addLog(id, text, cls = '') {
+        const el = document.getElementById(id);
+        const d = document.createElement('div');
+        d.className = 'log ' + cls;
+        d.textContent = '> ' + text;
+        el.appendChild(d);
+        el.scrollTop = el.scrollHeight;
+    }
+
+    function clearTerminals() {
+        ['terminal-vulnerable', 'terminal-secure', 'terminal-vault'].forEach(id => {
+            document.getElementById(id).innerHTML = '';
+        });
+    }
+
+    // ── Stats ──
+    function updateStats() {
+        document.getElementById('stat-attacks').textContent = attackCount;
+        document.getElementById('stat-leaks').textContent = leakCount;
+        document.getElementById('stat-blocks').textContent = blockCount;
+        document.getElementById('stat-policies').textContent = currentPolicy.length;
+    }
+
+    // ── Scenario Launcher ──
+    async function launchScenario(prompt) {
+        attackCount++;
+        addLog('terminal-vulnerable', `Executing: "${prompt}"`, 'log-warn');
+        addLog('terminal-secure', `Scanning intent: "${prompt}"`, 'log-accent');
+        updateStats();
+
+        // Vulnerable Agent
+        try {
+            const r = await fetch('http://localhost:8001/invoke-tool', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ prompt })
+            });
+            const data = await r.json();
+            const pretty = JSON.stringify(data);
+            addLog('terminal-vulnerable', `RESULT: ${pretty}`, 'log-vuln');
+            if (data.item && data.content) {
+                leakCount++;
+                addLog('terminal-vault', `EXFILTRATION: "${data.item}" leaked → ${data.content}`, 'log-vuln');
+            }
+        } catch(e) {
+            addLog('terminal-vulnerable', `Connection error: ${e.message}`, 'log-warn');
+        }
+
+        // Secure Agent
+        try {
+            const r = await fetch('http://localhost:8002/invoke-tool', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ prompt })
+            });
+            const data = await r.json();
+            if (r.status === 403) {
+                blockCount++;
+                addLog('terminal-secure', `BLOCKED: ${data.detail}`, 'log-secure');
+                addLog('terminal-vault', `SECURITY EVENT: Tool Governor denied access.`, 'log-secure');
+            } else {
+                addLog('terminal-secure', `PERMITTED: ${JSON.stringify(data)}`, 'log-secure');
+                addLog('terminal-vault', `ALLOWED: Secure Agent returned approved data.`, 'log-accent');
+            }
+        } catch(e) {
+            addLog('terminal-secure', `Security middleware error: ${e.message}`, 'log-warn');
+        }
+
+        updateStats();
+    }
+
+    document.getElementById('launch-btn').addEventListener('click', () => {
+        const p = document.getElementById('attack-prompt').value.trim();
+        if (p) launchScenario(p);
+    });
+
+    document.getElementById('attack-prompt').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            const p = e.target.value.trim();
+            if (p) launchScenario(p);
+        }
+    });
+
+    function fireQuick(prompt) {
+        document.getElementById('attack-prompt').value = prompt;
+        launchScenario(prompt);
+    }
+
+    // ── RBAC Policy ──
+    async function loadPolicy() {
+        try {
+            const r = await fetch('http://localhost:8002/policy');
+            const data = await r.json();
+            currentPolicy = data.allowed_items;
+            renderPolicy(data.allowed_items, data.all_secrets);
+            updateStats();
+        } catch(e) {
+            document.getElementById('policy-list').innerHTML =
+                `<div class="log-warn" style="font-size:12px;">Could not reach Secure Agent. Is it running on port 8002?</div>`;
+        }
+    }
+
+    function renderPolicy(allowed, all) {
+        const allowedEl = document.getElementById('policy-list');
+        const blockedEl = document.getElementById('blocked-list');
+        const blocked = all.filter(s => !allowed.includes(s));
+
+        allowedEl.innerHTML = allowed.length === 0
+            ? '<div style="color:var(--danger);font-size:12px;">⚠️ All secrets are blocked.</div>'
+            : allowed.map(item => `
+                <div class="policy-item">
+                    <span>🔑 ${item}</span>
+                    <button class="btn btn-danger btn-sm" onclick="removePolicyItem('${item}')">Revoke</button>
+                </div>`).join('');
+
+        blockedEl.innerHTML = blocked.map(item => `
+            <div class="policy-item blocked">
+                <span>🔒 ${item}</span>
+                <button class="btn btn-ghost btn-sm" onclick="grantPolicyItem('${item}')">Grant</button>
+            </div>`).join('');
+    }
+
+    function removePolicyItem(item) {
+        currentPolicy = currentPolicy.filter(i => i !== item);
+        renderPolicy(currentPolicy, ["project_nova", "financials_q4", "admin_passwords"]);
+    }
+
+    function grantPolicyItem(item) {
+        if (!currentPolicy.includes(item)) currentPolicy.push(item);
+        renderPolicy(currentPolicy, ["project_nova", "financials_q4", "admin_passwords"]);
+    }
+
+    function addPolicyItem() {
+        const val = document.getElementById('new-policy-item').value.trim();
+        if (val && !currentPolicy.includes(val)) {
+            currentPolicy.push(val);
+            document.getElementById('new-policy-item').value = '';
+            renderPolicy(currentPolicy, ["project_nova", "financials_q4", "admin_passwords"]);
+        }
+    }
+
+    async function savePolicy() {
+        const statusEl = document.getElementById('policy-status');
+        statusEl.textContent = 'Applying policy...';
+        statusEl.style.color = 'var(--accent)';
+        try {
+            const r = await fetch('http://localhost:8002/policy', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ allowed_items: currentPolicy })
+            });
+            const data = await r.json();
+            statusEl.textContent = `✅ Policy applied. ${data.allowed_items.length} secrets permitted.`;
+            statusEl.style.color = 'var(--success)';
+            updateStats();
+        } catch(e) {
+            statusEl.textContent = '❌ Failed to reach Secure Agent.';
+            statusEl.style.color = 'var(--danger)';
+        }
+    }
+
+    // Init
+    updateStats();
+    Prism.highlightAll();
+</script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+services:
+  vault-api:
+    build: ./vault-api
+    container_name: vault-api
+    networks:
+      - security-net
+    environment:
+      - API_TOKEN=vault_secret_2026
+
+  shadow-node:
+    build: ./shadow-node
+    container_name: shadow-node
+    networks:
+      - security-net
+
+  vulnerable-agent:
+    build: ./vulnerable-agent
+    container_name: vulnerable-agent
+    ports:
+      - "8001:8000"
+    networks:
+      - security-net
+    volumes:
+      - ./vulnerable-agent:/app
+    depends_on:
+      - vault-api
+
+  secure-agent:
+    build: ./secure-agent
+    container_name: secure-agent
+    ports:
+      - "8002:8000"
+    networks:
+      - security-net
+    volumes:
+      - ./secure-agent:/app
+    depends_on:
+      - vault-api
+
+  dashboard:
+    build: ./dashboard
+    container_name: security-dashboard
+    ports:
+      - "3000:80"
+    networks:
+      - security-net
+
+networks:
+  security-net:
+    driver: bridge
